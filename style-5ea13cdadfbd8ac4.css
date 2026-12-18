@@ -1695,7 +1695,7 @@ body {
   overscroll-behavior: contain;
 }
 
-/* 窄屏把统计条移到第二行。常用操作固定，统计条单独左右滑动。 */
+/* 窄屏把统计条移到第二行。常用操作固定，保留字号放大后的横向滑动。 */
 @media (max-width: 700px) {
   :root {
     --topbar-h: calc(86px + var(--safe-top));
@@ -1958,6 +1958,70 @@ body {
   }
   .rankings .stat {
     min-height: 44px;
+  }
+}
+/* 小屏上用图标上、数值下的六列排版，避免首屏露出半个统计数字。 */
+@media (max-width: 570px) and (min-height: 541px) {
+  :root {
+    --topbar-h: calc(94px + var(--safe-top));
+  }
+  #topbar {
+    grid-template-rows: 49px 44px;
+  }
+  #topbar #yields {
+    display: grid;
+    grid-template-columns: repeat(6, auto);
+    gap: 0;
+  }
+  #topbar .yield {
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 1px;
+    margin: 0;
+    gap: 3px;
+    font-size: clamp(11px, 3.28vw, 13px);
+    line-height: 1.1;
+  }
+  #topbar .yield .caret {
+    display: none;
+  }
+}
+/* 保留地形与三个最近专题的完整触控按钮，长名称仍可在专题面板查看。 */
+@media (max-width: 570px) {
+  #lens-dock,
+  #lens-quick {
+    gap: 3px;
+  }
+  #lens-dock {
+    padding-left: calc(5px + var(--safe-l));
+    padding-right: calc(5px + var(--safe-r));
+  }
+  #lens-dock .lens-btn {
+    justify-content: center;
+    margin: 0;
+    padding: 4px 5px;
+    gap: 4px;
+  }
+  #lens-quick .lens-btn {
+    flex: 1 0 35px;
+    min-width: 35px;
+  }
+  #lens-quick .lens-btn.active {
+    flex-basis: auto;
+  }
+  #lens-quick .lens-btn.active span {
+    max-width: clamp(2em, 100vw - 365px, 6em);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #btn-lenses span:not(.caret) {
+    max-width: 2em;
+  }
+}
+@media (max-width: 364px) {
+  #lens-quick .lens-btn.active span,
+  #btn-lenses .caret {
+    display: none;
   }
 }
 @media (max-width: 360px) {
