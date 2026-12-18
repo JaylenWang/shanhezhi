@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>中国 · 山河志 | ChinaCiv</title>
+  <meta name="theme-color" content="#131e2a">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='31' fill='%23120d06'/%3E%3Ccircle cx='32' cy='32' r='29' fill='%23c9a45c'/%3E%3Ccircle cx='32' cy='32' r='24' fill='%232a4d8f'/%3E%3Cpath fill='%23f8f0d8' d='M32 14l4.9 11.3 12.2 1.1-9.3 8.1 2.8 12-10.6-6.4-10.6 6.4 2.8-12-9.3-8.1 12.2-1.1z'/%3E%3C/svg%3E">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="在六边形山川间，找到你的家乡。探索地形、人口与产业，查看城市和区县数据。">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="中国 · 山河志">
+  <meta property="og:description" content="在六边形山川间，找到你的家乡。探索地形、人口与产业，查看城市和区县数据。">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <link rel="stylesheet" href="style-f8fa7ebfbbf799bc.css">
+</head>
+<body class="locked">
+  <template id="map-interface">
+  <header id="topbar">
+    <button class="brand" id="home" title="回到全国视图"><span class="brand-emblem" aria-hidden="true">★</span><span class="brand-text">中国</span></button>
+    <div id="yields" class="yields" aria-label="全国指标"></div>
+    <div class="spacer"></div>
+    <div class="search" role="search">
+      <span class="search-ic" aria-hidden="true"></span>
+      <input id="search-input" type="search" placeholder="搜索省市区县" autocomplete="off" spellcheck="false"
+        role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-results" aria-label="搜索省市区县、地标和资源">
+      <kbd class="search-kbd" aria-hidden="true">/</kbd>
+    </div>
+    <div id="turn" class="turn"></div>
+    <div class="tb-buttons">
+      <button id="advisor" class="btn">顾问</button><button id="atlas" class="btn">原图</button><button id="btn-share" class="btn" aria-haspopup="dialog" aria-expanded="false" aria-label="分享视图" title="分享当前视图或导出图片"></button>
+      <button id="btn-help" class="btn btn-icon" aria-label="快捷键与操作" title="帮助 (?)"></button>
+      <button id="btn-pedia" class="btn" aria-label="打开图鉴" title="数据来源与统计口径"></button>
+    </div>
+  </header>
+
+  <canvas id="map" role="img" aria-label="中国六边形地形图"></canvas>
+
+  <div id="tooltip" class="tooltip" hidden></div>
+  <aside id="city-panel" class="panel" hidden role="region" aria-label="详情"></aside>
+
+  <div id="lens-area">
+    <div id="lens-picker" class="panel lens-picker" hidden role="dialog" aria-label="选择专题"></div>
+    <div id="legend" class="panel legend" hidden role="group" aria-label="专题图例"></div>
+    <div id="lens-dock" class="panel lens-dock" role="toolbar" aria-label="地图专题">
+      <button id="btn-res" class="lens-btn res-toggle" aria-pressed="true" aria-label="资源 (R)" title="显示或隐藏电厂、矿产和油气田 (R)" hidden></button>
+      <div id="lens-quick" class="lens-quick"></div>
+      <button id="btn-lenses" class="lens-btn lens-more" aria-haspopup="dialog" aria-expanded="false" aria-controls="lens-picker"></button>
+    </div>
+  </div>
+
+  <div id="minimap-wrap" class="panel"><canvas id="minimap" aria-label="小地图，点击跳转" role="img"></canvas></div>
+  <button id="btn-minimap" class="panel minimap-toggle" aria-pressed="false" aria-controls="minimap-wrap" aria-label="显示小地图"></button>
+
+  <div id="search-results" class="panel search-results" role="listbox" aria-label="搜索结果" hidden></div>
+  <div id="share-pop" class="panel share-pop" role="dialog" aria-label="分享" hidden></div>
+  <div id="yield-report" class="panel yield-report" role="dialog" aria-label="全国报告" tabindex="-1" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="announce" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <div id="pedia" class="modal" hidden>
+    <div class="modal-card panel" role="dialog" aria-modal="true" aria-label="图鉴">
+      <button class="close icon-btn" data-close aria-label="关闭图鉴">✕</button>
+      <nav id="pedia-nav" aria-label="图鉴目录"></nav>
+      <article id="pedia-body"></article>
+    </div>
+  </div>
+
+  <div id="help" class="modal" hidden>
+    <div class="help-card panel" role="dialog" aria-modal="true" aria-labelledby="help-title"></div>
+  </div>
+
+  <nav class="zoom panel"><button title="放大 (+)">＋</button><button title="全国视图 (H)">⌂</button><button title="缩小 (-)">−</button></nav>
+  <button id="south" class="panel" title="查看南海诸岛"><canvas width="192" height="248"></canvas><span>南海诸岛</span></button>
+  <div id="original" class="modal" hidden><div class="atlasbar panel"><b>中国地图 · 横版原图</b><button class="btn" id="rotate">竖版</button><button class="btn" id="full">放大</button><button class="btn" id="leave">返回</button></div><div class="sheet"><img alt="外交部发布的中国地图横版原图"></div></div>
+  </template>
+  <main id="loading" aria-labelledby="map-title">
+  <svg class="river-art" viewBox="0 0 1600 690" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <linearGradient id="far" x2="0" y2="1"><stop stop-color="#345a66"/><stop offset=".85" stop-color="#285365" stop-opacity=".06"/></linearGradient>
+    <linearGradient id="mid" x2="0" y2="1"><stop stop-color="#254858"/><stop offset="1" stop-color="#386374"/></linearGradient>
+    <linearGradient id="near" x2="0" y2="1"><stop stop-color="#153444"/><stop offset="1" stop-color="#091d2c"/></linearGradient>
+    <linearGradient id="water" x2="0" y2="1"><stop stop-color="#417582"/><stop offset=".6" stop-color="#183f53"/><stop offset="1" stop-color="#0c2a3d"/></linearGradient>
+    <linearGradient id="dusk" x2="0" y2="1"><stop stop-color="#122939" stop-opacity="0"/><stop offset="1" stop-color="#66958e" stop-opacity=".45"/></linearGradient>
+    <linearGradient id="golden" x2="1" y2="0"><stop stop-color="#f6ce94" stop-opacity="0"/><stop offset=".55" stop-color="#f6ce94" stop-opacity=".8"/><stop offset="1" stop-color="#f6ce94" stop-opacity="0"/></linearGradient>
+    <path id="pine" d="m0 0-2 20-6 11 4-1-8 12 5-2-10 16 12-6-16 20 13-5-17 18 22-7-1 14h8L3 75l21 8L8 64l12 6L6 49l11 9L7 38l4 3-6-13 3 3-5-12Z"/>
+    <g id="pines"><use href="#pine" x="0" y="30" transform="scale(.81)"/><use href="#pine" x="26"/><use href="#pine" x="79" y="59" transform="scale(.62)"/></g>
+    <g id="roof" fill="#132a37">
+      <path d="M-52 0Q-38 8-5-10H5Q38 8 52 0Q49 9 23 12H-23Q-49 9-52 0Z" stroke="#d6af68" stroke-width="1.6"/>
+      <path fill="#b48648" d="M-23 12h46v15h-46z"/><path d="M-22 12v15m10-15v15M0 12v15m12-15v15m10-15v15" stroke="#122d3d" stroke-width="4"/>
+    </g>
+    <g id="tower">
+      <path d="M-21-90h42V1h-42ZM-35 1v-7h70V1Z" fill="#142f3a"/>
+      <path d="M0-149v27m-4-10h8" stroke="#f3ce86" stroke-width="2"/>
+      <use href="#roof" transform="translate(0 -120) scale(.59)"/><use href="#roof" transform="translate(0 -102) scale(.66)"/>
+      <use href="#roof" transform="translate(0 -81) scale(.75)"/><use href="#roof" transform="translate(0 -58) scale(.85)"/>
+      <use href="#roof" y="-32"/>
+    </g>
+    <g id="bird" fill="#d7bd89"><path d="M-22-4Q-13-9 0 1Q5-6 24-11Q7-3 0 5Q-11-4-22-4Z"/></g>
+  </defs>
+  <path fill="url(#dusk)" d="M0 180H1600V540H0Z"/>
+  <g fill="url(#far)">
+    <path d="M0 182 42 123 61 142 106 68 120 77 135 47 147 74 169 76 210 196 235 158 246 168 259 144 275 161 291 154 360 258 395 234 435 288 452 268 495 329 510 327 577 418 612 406 695 488 810 510V564H0Z"/>
+    <path d="M1600 143 1556 128 1532 161 1524 151 1493 195 1469 132 1456 135 1410 30 1399 62 1380 54 1353 137 1336 134 1297 209 1285 203 1240 293 1210 258 1192 267 1170 226 1163 239 1147 214 1114 326 1092 312 1077 333 1057 324 1016 421 992 411 942 474 800 520V560H1600Z"/>
+  </g>
+  <g stroke="url(#golden)" stroke-width="1.3" fill="none">
+    <path d="M-80 199h320l21-7h83m-277 21h326M1216 150h92l18-6h81l12 6h202M1150 291h292M250 325h250M971 410h253"/>
+  </g>
+  <g fill="url(#mid)">
+    <path d="M0 108 40 192 54 184 114 250 162 221 211 267 237 321 266 299 281 302 320 265 331 281 350 276 405 367 437 369 464 403 491 391 516 420 552 424 591 455 657 461 689 499 800 522H0Z"/>
+    <path d="M1600 86 1561 156 1542 151 1494 239 1480 214 1452 247 1428 244 1344 366 1293 281 1281 302 1268 295 1230 353 1203 340 1130 414 1113 389 1071 420 1052 415 1009 452 986 441 947 480 904 477 860 508 760 525H1600Z"/>
+  </g>
+  <path fill="#618888" opacity=".38" d="m320 265-35 97 28-45-13 68 37-90Zm-158-44-38 82 39-53-8 67 23-80Zm1131 60-34 93 32-62-11 79 31-83ZM1561 156l-79 164 64-98-16 77 55-121Z"/>
+  <path fill="url(#water)" d="M0 509H1600V690H0Z"/>
+  <path fill="#224d5b" d="m0 305 144 54 29 41 79-16 31 30 51-5 62 38 51 3 98 45 109 21-91 5H0Zm1600 16-117-4-59 38-39 1-37 58-81-19-89 50-76 13-60 42-89 17 97 6h550Z"/>
+  <g fill="none" stroke="#aac2ad" stroke-width="1.2" opacity=".56">
+    <path d="M620 526h329m-530 12h246m48-2h132m26-3h234m-490 20h97m-163 8h80m130-6h202M423 575h173m157 4h117m-300 33h246m133-43h213m-291 14h177M652 667h381"/>
+    <path stroke="url(#golden)" stroke-width="3" d="M640 528h343m-333 13h271m-242 21h132m-179 16h326m-272 14h178m-261 45h449"/>
+  </g>
+  <g fill="url(#near)">
+    <path d="M0 271 47 305 70 380 122 394 174 439 235 424 310 455 348 442 375 462 410 467 440 502 493 516 524 545 633 563 485 568 416 592 600 644 678 690H0Z"/>
+    <path d="m1600 207-60 56-87 123-86 42-51-6-71 48-43 5-29 24-93 22-77 36 245 24-45 28-220 35-61 46h678Z"/>
+  </g>
+  <g fill="#12303c">
+    <use href="#tower" transform="translate(394 473) scale(.83)"/>
+    <use href="#pines" transform="translate(262 367)"/><use href="#pines" transform="translate(322 393) scale(.7)"/>
+    <use href="#pines" transform="translate(421 442) scale(.63)"/><use href="#pines" transform="translate(465 477) scale(.53)"/>
+    <use href="#pines" transform="translate(1140 473) scale(.44)"/><use href="#pines" transform="translate(1208 400) scale(.88)"/>
+    <use href="#pines" transform="translate(1291 330) scale(1.15)"/><use href="#pines" transform="translate(1360 298) scale(1.36)"/>
+    <use href="#pines" transform="translate(1490 190) scale(1.62)"/><use href="#pines" transform="translate(110 265) scale(1.55)"/>
+  </g>
+  <path fill="#0a202e" d="m0 404 155 85 48 36 98 12 120 111 239 42H0Zm1600 37-210 59-120 83-27 50-164 57h521Z"/>
+  <g fill="#091e2b"><use href="#pines" transform="translate(65 288) scale(2.4)"/><use href="#pines" transform="translate(188 369) scale(2)"/><use href="#pines" transform="translate(281 453) scale(1.2)"/><use href="#pines" transform="translate(1382 318) scale(2.25)"/><use href="#pines" transform="translate(1260 498) scale(1.22)"/></g>
+  <g transform="translate(861 615)">
+    <path d="M-47-8Q-32-4 49-9L37 0H-35Z" fill="#102431"/><path d="M-34 5h74m-56 5h42M0-74V-6" stroke="#e4b86c" stroke-width="2"/>
+    <path fill="#e5c07a" d="M-3-70Q-21-54-20-15L-3-13ZM4-56Q21-43 24-17L4-14Z"/>
+    <path d="M-3-48h-11m11 14h-16m23 0h14" stroke="#a57443"/>
+  </g>
+  <use href="#bird" transform="translate(424 187) rotate(-6) scale(.76)"/><use href="#bird" transform="translate(466 169) scale(.52)"/>
+  <use href="#bird" transform="translate(1185 173) scale(.78) rotate(6)"/><use href="#bird" transform="translate(1141 186) scale(.51)"/>
+</svg>
+
+  <div class="invitation">
+    <svg class="seal-mountain" viewBox="0 0 144 132" fill="none" aria-hidden="true">
+      <defs>
+        <clipPath id="coin"><path d="M72 5 124 35V95L72 125 20 95V35Z"/></clipPath>
+        <linearGradient id="skyGold" x2="0" y2="1"><stop stop-color="#294454"/><stop offset="1" stop-color="#6c9895"/></linearGradient>
+      </defs>
+      <g clip-path="url(#coin)">
+        <rect width="144" height="132" fill="url(#skyGold)"/>
+        <circle cx="84" cy="46" r="19" fill="#ffcf82"/>
+        <path stroke="#f3dcaa" d="M15 40h26l5-3h14m41 3h19m-51 9h31m-75 5h20"/>
+        <path fill="#468181" d="M15 61 30 49 39 50 43 44 55 57 79 46 84 54 93 56 108 44 129 60V96H15Z"/>
+        <path fill="#245260" stroke="#eedbb1" stroke-width="1.2" d="m14 78 24-17 6 2 16-20 7 11 4 1 17 21 16-15 5-2 17 12v41H14Z"/>
+        <path fill="#d9dfc6" d="M44 63 60 43 67 54 71 55 77 63 66 57 66 61 60 52 55 59 57 51Z"/>
+        <path fill="#102e3b" d="M15 54 44 73 68 83 95 72 130 55v77H13Z"/>
+        <path fill="#eaca8a" d="M54 78c11-2 30 0 25 2S49 84 81 86s21 6 0 12-27 11 9 18l-16 15-35-17c-7-8 26-17 38-20s15-5-2-6-25-5-9-7 9-3-12-3"/>
+        <path stroke="#7a9c8b" d="m17 68 33 17m-29-8 25 12m-18-1 9 5m73-14 18-8m-21 17 23-12m-29 21 28-14"/>
+      </g>
+      <path stroke="#e6bd77" stroke-width="2" d="M72 4 125 34.5v61L72 126 19 95.5v-61Z"/>
+      <path stroke="#d9b474" stroke-width="0.9" d="M72 0 129 33v65l-57 33L15 98V33Z"/>
+    </svg>
+    <h1 id="map-title">山河志<span>中国</span></h1>
+    <p class="invite-intro">在六边形地图上，探索家乡的人口与产业</p>
+    <form id="unlock" autocomplete="off">
+      <label for="passcode">朋友口令</label>
+      <div class="pass-field">
+        <input id="passcode" type="password" inputmode="text" autocomplete="off" autocorrect="off" spellcheck="false"
+          autocapitalize="characters" enterkeyhint="go" maxlength="64" required placeholder="输入或粘贴口令" aria-describedby="notice">
+        <button type="button" id="reveal" aria-label="显示口令" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+            <path d="M2 12Q12-4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3.5"/><path class="slash" d="M3 3 21 21"/>
+          </svg>
+        </button>
+      </div>
+      <button id="enter" type="submit"><span>进入地图</span></button>
+      <div id="notice" role="status" aria-live="polite">向邀请你的朋友获取口令，口令只在本机验证。</div>
+    </form>
+    <noscript>请在允许 JavaScript 的浏览器中打开。</noscript>
+  </div>
+</main>
+
+  <script src="entry-2687b216925246da.js" defer></script>
+</body>
+</html>
